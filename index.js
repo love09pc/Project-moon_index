@@ -222,6 +222,10 @@ client.on("messageCreate", (message) => {
     user.completed += 1;
     user.currentMission = null;
 
+    if (user.karma > 0) {
+      user.karma -= 1;
+    }
+
     saveJSON("./users.json", users);
 
     message.reply(`${message.author}\n**[지령 수행]**`);
@@ -254,22 +258,20 @@ client.on("messageCreate", (message) => {
 
     user.karma += 16;
 
-    // 3으로 쪼개고 소수점 버림
-    const penalty = Math.floor(user.karma / 3);
+    const possiblePenalty = Math.floor(user.karma / 3);
 
-    if (penalty > 0) {
-      // 마이너스가 되지 않게 최소 0으로 설정
-      user.completed = Math.max(0, user.completed - penalty);
-      // 나눈 후의 나머지 값만 저장
-      user.karma = user.karma % 3;
+    const actualDeduction = Math.min(user.completed, possiblePenalty);
+
+    if (actualDeduction > 0) {
+      user.completed -= actualDeduction;
+      user.karma -= actualDeduction * 3;
     }
 
     user.currentMission = null;
-
     saveJSON("./users.json", users);
 
     message.reply(
-      `[ ${message.author} ]\n지령을 포기했습니다.\n(karma +16 / 지령 수행 횟수 -${penalty} 감소 / 남은 karma: ${user.karma})`
+      `[ ${message.author} ]\n지령을 포기했습니다.\n(karma +16 / 지령 수행 횟수 -${actualDeduction} 감소 / 누적 karma: ${user.karma})`
     );
   }
 });
